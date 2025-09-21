@@ -1,0 +1,11 @@
+# Dependencies 
+node_modules/ 
+/.pnp 
+.pnp.js 
+ 
+# Environment variables 
+.env 
+.env.local 
+ 
+# Build outputs 
+/build 

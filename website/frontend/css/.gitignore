@@ -1,0 +1,24 @@
+echo # Dependencies > .gitignore
+echo node_modules/ >> .gitignore  
+echo /.pnp >> .gitignore
+echo .pnp.js >> .gitignore
+echo. >> .gitignore
+echo # Environment variables >> .gitignore
+echo .env >> .gitignore
+echo .env.local >> .gitignore
+echo .env.development.local >> .gitignore
+echo. >> .gitignore
+echo # Build outputs >> .gitignore
+echo /build >> .gitignore
+echo /dist >> .gitignore
+echo. >> .gitignore
+echo # Logs >> .gitignore
+echo *.log >> .gitignore
+echo. >> .gitignore
+echo # OS files >> .gitignore
+echo .DS_Store >> .gitignore
+echo Thumbs.db >> .gitignore
+echo. >> .gitignore
+echo # Screenshots >> .gitignore
+echo *.jpg >> .gitignore
+echo *.png >> .gitignore
