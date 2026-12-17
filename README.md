@@ -4,7 +4,6 @@ WeShare is a full-stack web app where people can share how they feel, post updat
 
 > This repository (NeuroNexus) holds the WeShare website: the frontend and the REST API.
 
-<!-- Screenshot: landing page -->
 ![WeShare landing page](docs/screenshots/landing.png)
 
 ## Features
@@ -55,7 +54,7 @@ Uploaded media arrives as a base64 data URL, is decoded on the server, saved to 
 
 ## Screenshots
 
-<!-- Replace these placeholders with real screenshots saved in docs/screenshots/ -->
+_Screenshots taken from a local run with sample data._
 
 | Dashboard & feed | Wellness chat |
 |---|---|
