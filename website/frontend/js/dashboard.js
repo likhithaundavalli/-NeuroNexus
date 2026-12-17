@@ -6,6 +6,14 @@ let stories = [];
 let moodHistory = [];
 
 const API_BASE = 'http://localhost:5000';
+
+// Build headers for authenticated API calls using the signed-in user's Firebase ID token
+async function authHeaders(extra = {}) {
+    const user = firebase.auth().currentUser;
+    if (!user) throw new Error('Not signed in');
+    const token = await user.getIdToken();
+    return { ...extra, Authorization: `Bearer ${token}` };
+}
 const DEV_MODE = localStorage.getItem('devMode') === 'true';
 
 document.addEventListener('DOMContentLoaded', function() {
@@ -51,6 +59,7 @@ function initializeDashboard() {
         }
         // Always build currentUser from Firebase user only
         currentUser = {
+            uid: user.uid,
             name: user.displayName || user.email.split('@')[0],
             email: user.email,
             avatar: user.photoURL || `https://ui-avatars.com/api/?name=${encodeURIComponent(user.displayName || user.email.split('@')[0])}`
@@ -197,7 +206,7 @@ function createNewPost() {
 
     const avatarUrl = currentUser.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(currentUser.name)}`;
 
-    const sendPost = (mediaBase64 = null, mime = null) => {
+    const sendPost = async (mediaBase64 = null, mime = null) => {
         const body = {
             user: currentUser.name,
             avatar: avatarUrl,
@@ -209,9 +218,12 @@ function createNewPost() {
 
         fetch(`${API_BASE}/api/posts`, {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: await authHeaders({ 'Content-Type': 'application/json' }),
             body: JSON.stringify(body)
-        }).then(res => res.json())
+        }).then(res => {
+            if (!res.ok) throw new Error('Post failed');
+            return res.json();
+        })
             .then(data => {
                 const newPost = {
                     id: data.postId || Date.now().toString(),
@@ -483,7 +495,7 @@ function initializeStories() {
         const activeStories = stories.filter(story => 
             story.timestamp > Date.now() - 24 * 60 * 60 * 1000
         );
-        const myStory = activeStories.find(s => s.userId === currentUser?.email || s.userName === currentUser?.name);
+        const myStory = activeStories.find(s => s.ownerUid && s.ownerUid === currentUser?.uid);
         if (myStory) updateAddStoryCard(myStory);
         activeStories
             .filter(s => !(myStory && s.id === myStory.id))
@@ -502,6 +514,7 @@ function initializeStories() {
             .then(apiStories => {
                 stories = apiStories.map(s => ({
                     id: s.id,
+                    ownerUid: s.uid,
                     userId: s.user,
                     userName: s.user,
                     userAvatar: `https://ui-avatars.com/api/?name=${encodeURIComponent(s.user)}`,
@@ -511,7 +524,7 @@ function initializeStories() {
                 const activeStories = stories.filter(story => 
                     story.timestamp > Date.now() - 24 * 60 * 60 * 1000
                 );
-                const myStory = activeStories.find(s => s.userId === currentUser?.email || s.userName === currentUser?.name);
+                const myStory = activeStories.find(s => s.ownerUid && s.ownerUid === currentUser?.uid);
                 if (myStory) updateAddStoryCard(myStory);
                 activeStories
                     .filter(s => !(myStory && s.id === myStory.id))
@@ -543,13 +556,15 @@ function createStory() {
             // Save to backend
             const res = await fetch(`${API_BASE}/api/stories`, {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
+                headers: await authHeaders({ 'Content-Type': 'application/json' }),
                 body: JSON.stringify({ user: currentUser.name, url: base64, type: 'image' })
             });
+            if (!res.ok) throw new Error('Story upload failed');
             const data = await res.json();
 
             const story = {
                 id: data.storyId || Date.now().toString(),
+                ownerUid: currentUser.uid,
                 userId: currentUser.email,
                 userName: currentUser.name,
                 userAvatar: currentUser.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(currentUser.name)}`,
@@ -596,7 +611,7 @@ function updateAddStoryCard(story) {
 }
 
 function viewStory(story) {
-    const isOwner = story.userName === currentUser.name || story.userId === currentUser.email;
+    const isOwner = Boolean(story.ownerUid) && story.ownerUid === currentUser.uid;
     const modal = document.createElement('div');
     modal.className = 'story-modal';
     modal.innerHTML = `
@@ -626,7 +641,10 @@ function viewStory(story) {
         const deleteBtn = modal.querySelector('.delete-story-btn');
         deleteBtn.addEventListener('click', async () => {
             try {
-                const res = await fetch(`${API_BASE}/api/stories/${story.id}`, { method: 'DELETE' });
+                const res = await fetch(`${API_BASE}/api/stories/${story.id}`, {
+                    method: 'DELETE',
+                    headers: await authHeaders()
+                });
                 if (!res.ok) throw new Error('Delete failed');
                 // Remove from local array and UI
                 stories = stories.filter(s => s.id !== story.id);

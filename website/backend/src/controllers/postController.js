@@ -33,6 +33,7 @@ exports.createPost = async (req, res) => {
         const newPostRef = db.collection('posts').doc();
         await newPostRef.set({
             user,
+            uid: req.user.uid,
             avatar,
             text,
             mood,
