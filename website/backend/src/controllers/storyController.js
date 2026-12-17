@@ -32,7 +32,7 @@ exports.createStory = async (req, res) => {
         }
 
         const newStoryRef = db.collection('stories').doc();
-        await newStoryRef.set({ user, url: finalUrl, type, time: new Date().toISOString() });
+        await newStoryRef.set({ user, uid: req.user.uid, url: finalUrl, type, time: new Date().toISOString() });
         res.status(201).json({ message: 'Story created', storyId: newStoryRef.id, url: finalUrl });
     } catch (error) {
         // Log detailed error server-side for troubleshooting
@@ -65,6 +65,9 @@ exports.deleteStory = async (req, res) => {
         const docSnap = await docRef.get();
         if (!docSnap.exists) {
             return res.status(404).json({ message: 'Story not found' });
+        }
+        if (docSnap.data().uid !== req.user.uid) {
+            return res.status(403).json({ message: 'You can only delete your own stories' });
         }
         // Attempt to delete associated storage object if present
         try {

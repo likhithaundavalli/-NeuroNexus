@@ -2,7 +2,6 @@ const express = require('express');
 const cors = require('cors');
 const dotenv = require('dotenv');
 const path = require('path');
-const authRoutes = require('./routes/authRoutes');
 const postRoutes = require('./routes/postRoutes');
 const storyRoutes = require('./routes/storyRoutes');
 
@@ -17,7 +16,6 @@ const frontendPath = path.join(__dirname, '../../frontend');
 app.use(express.static(frontendPath));
 
 // API routes
-app.use('/api/auth', authRoutes);
 app.use('/api/posts', postRoutes);
 app.use('/api/stories', storyRoutes);
 
